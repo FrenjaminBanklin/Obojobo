@@ -1,12 +1,10 @@
 mockVirtual('./server/express_response_decorator')
-mockVirtual('./server/dev_nonce_store')
 mockVirtual('./server/express_current_user')
 mockVirtual('./server/express_current_document')
 mockVirtual('./server/express_load_balancer_helper')
 mockVirtual('./server/express_lti_launch')
 mockVirtual('./server/express_register_chunks')
 mockVirtual('./server/lti')
-mockVirtual('express-ims-lti')
 jest.mock('./db')
 jest.mock(
 	'./asset_resolver',

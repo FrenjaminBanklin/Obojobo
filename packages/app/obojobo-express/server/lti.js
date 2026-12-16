@@ -1,5 +1,3 @@
-const OutcomeService = require('ims-lti/src/extensions/outcomes').OutcomeService
-const config = oboRequire('server/config')
 const db = oboRequire('server/db')
 const moment = require('moment')
 const insertEvent = oboRequire('server/insert_event')
@@ -13,7 +11,6 @@ const ERROR_SCORE_IS_NULL /*                  */ = 'LTI score is null'
 const ERROR_PREVIEW_MODE /*                   */ = 'Preview mode is on'
 const ERROR_FATAL_REPLACE_RESULT_FAILED /*    */ = 'Replace result failed'
 const ERROR_FATAL_NO_ASSESSMENT_SCORE_FOUND /**/ = 'No assessment score found'
-const ERROR_FATAL_NO_SECRET_FOR_KEY /*        */ = 'No LTI secret found for key'
 const ERROR_FATAL_NO_LAUNCH_FOUND /*          */ = 'No launch found'
 const ERROR_FATAL_LAUNCH_EXPIRED /*           */ = 'Launch expired'
 const ERROR_FATAL_SCORE_IS_INVALID /*         */ = 'LTI score is invalid'
@@ -26,7 +23,6 @@ const STATUS_NOT_ATTEMPTED_PREVIEW_MODE /*          */ = 'not_attempted_preview_
 const STATUS_ERROR_LAUNCH_EXPIRED /*                */ = 'error_launch_expired'
 const STATUS_ERROR_REPLACE_RESULT_FAILED /*         */ = 'error_replace_result_failed'
 const STATUS_ERROR_NO_ASSESSMENT_SCORE_FOUND /*     */ = 'error_no_assessment_score_found'
-const STATUS_ERROR_NO_SECRET_FOR_KEY /*             */ = 'error_no_secret_for_key'
 const STATUS_ERROR_NO_LAUNCH_FOUND /*               */ = 'error_no_launch_found'
 const STATUS_ERROR_SCORE_IS_INVALID /*              */ = 'error_score_is_invalid'
 const STATUS_ERROR_UNEXPECTED /*                    */ = 'error_unexpected'
@@ -338,54 +334,6 @@ const getRequiredDataForReplaceResult = function(
 		})
 }
 
-// The error property for this function can contain the following:
-//	* ERROR_FATAL_NO_LAUNCH_FOUND
-//	* ERROR_FATAL_NO_SECRET_FOR_KEY
-//	* Or some other unexpected error
-const getOutcomeServiceForLaunch = function(launch) {
-	const result = {
-		error: null,
-		outcomeService: null,
-		serviceURL: null,
-		resultSourcedId: null,
-		type: OUTCOME_TYPE_UNKNOWN
-	}
-
-	result.resultSourcedId = launch && launch.reqVars ? launch.reqVars.lis_result_sourcedid : null
-
-	try {
-		if (!launch || !launch.reqVars) {
-			result.type = OUTCOME_TYPE_UNKNOWN
-			result.error = Error(ERROR_FATAL_NO_LAUNCH_FOUND)
-			return result
-		} else if (!launch.reqVars.lis_outcome_service_url) {
-			result.type = OUTCOME_TYPE_NO_OUTCOME
-			return result
-		}
-
-		result.type = OUTCOME_TYPE_HAS_OUTCOME
-		result.serviceURL = launch.reqVars.lis_outcome_service_url
-
-		const secret = findSecretForKey(launch.key)
-		if (!secret) {
-			result.error = Error(ERROR_FATAL_NO_SECRET_FOR_KEY)
-			return result
-		}
-
-		result.outcomeService = new OutcomeService({
-			service_url: launch.reqVars.lis_outcome_service_url,
-			source_did: launch.reqVars.lis_result_sourcedid,
-			consumer_key: launch.key,
-			consumer_secret: secret
-		})
-
-		return result
-	} catch (e) {
-		result.error = e
-		return result
-	}
-}
-
 const retrieveLtiLaunch = function(userId, draftId, logId, resourceLinkId) {
 	const result = {
 		id: null,
@@ -445,43 +393,6 @@ const retrieveLtiLaunch = function(userId, draftId, logId, resourceLinkId) {
 
 			return result
 		})
-}
-
-const findSecretForKey = key => {
-	// locate a matching key/secret pair
-	const keys = Object.keys(config.lti.keys)
-	for (let i = keys.length - 1; i >= 0; i--) {
-		if (keys[i] === key) {
-			return config.lti.keys[keys[i]]
-		}
-	}
-
-	logger.error(`LTI ERROR: No secret found for key:"${key}"`)
-
-	return null
-}
-
-//
-// LTI communication methods
-//
-
-const sendReplaceResultRequest = (outcomeService, score) => {
-	logger.info(`LTI sendReplaceResult to "${outcomeService.service_url}" with "${score}"`)
-
-	return new Promise((resolve, reject) => {
-		/* istanbul ignore next */
-		if (outcomeService.service_url === 'https://example.fake/outcomes/fake') {
-			logger.info('BYPASSING SEND DUE TO USING TEST SERVICE URL')
-			return resolve(true)
-		}
-		outcomeService.send_replace_result(score, (err, result) => {
-			if (err) reject(err)
-			else resolve(result)
-		})
-	}).catch(e => {
-		logger.info(`LTI sendReplaceResult threw error: "${e}"`)
-		return false
-	})
 }
 
 //
@@ -563,7 +474,6 @@ const logAndGetStatusForError = function(error, requiredData, logId) {
 	const draftId = scoreRecord ? scoreRecord.draftId : null
 	const ltiScoreToSend = requiredData.ltiScoreToSend
 	const launchId = requiredData.launch ? requiredData.launch.id : null
-	const launchKey = requiredData.launch ? requiredData.launch.key : null
 
 	const result = {
 		status: null,
@@ -596,11 +506,6 @@ const logAndGetStatusForError = function(error, requiredData, logId) {
 		case ERROR_FATAL_REPLACE_RESULT_FAILED:
 			result.status = STATUS_ERROR_REPLACE_RESULT_FAILED
 			logger.error(`LTI replaceResult failed for user:"${userId}" on draft:"${draftId}"!`, logId)
-			break
-
-		case ERROR_FATAL_NO_SECRET_FOR_KEY:
-			result.status = STATUS_ERROR_NO_SECRET_FOR_KEY
-			logger.error(`LTI No secret found for key:"${launchKey}"!`, logId)
 			break
 
 		case ERROR_FATAL_SCORE_IS_INVALID:
@@ -718,17 +623,18 @@ const sendHighestAssessmentScore = async (
 		result.launchId = requiredDataResult.launch ? requiredDataResult.launch.id : null
 
 		requiredData = requiredDataResult
-		if (requiredData.launch && requiredData.launch.isLti13) {
-			const hasLineItemId = Boolean(requiredData.launch.lineItemId)
-			outcomeData = {
-				error: null,
-				outcomeService: null,
-				serviceURL: null,
-				resultSourcedId: null,
-				type: hasLineItemId ? OUTCOME_TYPE_HAS_OUTCOME : OUTCOME_TYPE_NO_OUTCOME
-			}
-		} else {
-			outcomeData = getOutcomeServiceForLaunch(requiredData.launch)
+		const hasLineItemId = Boolean(requiredData.launch?.isLti13 && requiredData.launch.lineItemId)
+		let outcomeType = OUTCOME_TYPE_UNKNOWN
+		if (hasLineItemId) {
+			outcomeType = OUTCOME_TYPE_HAS_OUTCOME
+		} else if (requiredData.launch?.id) {
+			outcomeType = OUTCOME_TYPE_NO_OUTCOME
+		}
+		outcomeData = {
+			outcomeService: null,
+			serviceURL: null,
+			resultSourcedId: null,
+			type: outcomeType
 		}
 
 		result.outcomeServiceURL = outcomeData.serviceURL
@@ -749,10 +655,6 @@ const sendHighestAssessmentScore = async (
 			throw requiredData.error
 		}
 
-		if (outcomeData.error !== null) {
-			throw outcomeData.error
-		}
-
 		result.scoreSent = requiredData.ltiScoreToSend
 
 		logger.info(
@@ -760,26 +662,14 @@ const sendHighestAssessmentScore = async (
 			logId
 		)
 
-		let ltiRequestResult
-		if (requiredData.launch.isLti13) {
-			try {
-				ltiRequestResult = await sendAgsScore(requiredData.launch, requiredData.ltiScoreToSend)
-			} catch (error) {
-				logger.error('LTI AGS score submission failed', error)
-				throw Error(ERROR_FATAL_REPLACE_RESULT_FAILED)
-			}
-		} else {
-			ltiRequestResult = await sendReplaceResultRequest(
-				outcomeData.outcomeService,
-				requiredData.ltiScoreToSend
-			)
-		}
-
-		logger.info(`LTI replaceResult response`, ltiRequestResult, logId)
-
-		if (ltiRequestResult !== true) {
+		try {
+			await sendAgsScore(requiredData.launch, requiredData.ltiScoreToSend)
+		} catch (error) {
+			logger.error('LTI AGS score submission failed', error)
 			throw Error(ERROR_FATAL_REPLACE_RESULT_FAILED)
 		}
+
+		logger.info(`LTI AGS score submission succeeded`, logId)
 
 		result.status = STATUS_SUCCESS
 	} catch (error) {
@@ -849,10 +739,7 @@ module.exports = {
 	getLatestHighestAssessmentScoreRecord,
 	getLatestSuccessfulLTIAssessmentScoreRecord,
 	getLTIStatesByAssessmentIdForUserAndDraftAndResourceLinkId,
-	getOutcomeServiceForLaunch,
 	retrieveLtiLaunch,
-	findSecretForKey,
-	sendReplaceResultRequest,
 	insertReplaceResultEvent,
 	logAndGetStatusForError,
 	sendHighestAssessmentScore

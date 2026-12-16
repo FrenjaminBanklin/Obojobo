@@ -3,7 +3,6 @@
 		"keys":{
 			"testkey": "testsecret"
 		},
-		"ltiVersion": "1.3",
 		"usernameParam": "platform.lis.person_sourcedid",
 		"oboGuid": "obojobo.next.default.guid",
 		"oboJwtKey": "obojobo-jwt-key",
@@ -16,7 +15,6 @@
 		"keys":{
 			"jesttestkey":"jesttestsecret"
 		},
-		"ltiVersion": "1.3",
 		"usernameParam": "platform.lis.person_sourcedid",
 		"oboGuid": "obojobo.next.default.guid",
 		"oboJwtKey": "obojobo-jwt-key",
@@ -27,7 +25,6 @@
 	},
 	"production":{
 		"keys": {"ENV": "OBO_LTI_KEYS_JSON"},
-		"ltiVersion": {"ENV": "OBO_LTI_VERSION"},
 		"usernameParam": {"ENV": "OBO_LTI_USERNAME_PARAM"},
 		"oboGuid": {"ENV": "OBO_LTI_GUID"},
 		"oboJwtKey": {"ENV": "OBO_JWT_KEY"},

@@ -4,13 +4,8 @@ global.oboRequire = name => {
 	return require(`obojobo-express/${name}`)
 }
 
-jest.setMock(
-	'ims-lti/src/extensions/outcomes',
-	require('obojobo-express/__mocks__/ims-lti/src/extensions/outcomes')
-)
 jest.mock('obojobo-express/server/logger')
 jest.mock('obojobo-express/server/db')
-jest.mock('ims-lti/src/extensions/outcomes')
 jest.mock('obojobo-express/server/lti')
 jest.mock(
 	'../../__mocks__/models/visit',

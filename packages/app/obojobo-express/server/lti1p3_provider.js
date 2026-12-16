@@ -278,7 +278,7 @@ const createLti13Provider = expressApp => {
 		}
 	}
 	providerOptions.dynamicRegistration = {
-		name: 'ObojoboNext',
+		name: 'Obojobo Next',
 		url: config.lti.oboBasePublicUrl, // registration url will resolve to 'base_url/lti/register'
 		customParameters: {
 			roles: '$Canvas.membership.roles',
@@ -322,13 +322,14 @@ const createLti13Provider = expressApp => {
 			{
 				['https://purl.imsglobal.org/spec/lti-tool-configuration']: {
 					description: 'Advanced Learning Modules',
-					label: 'ObojoboNext',
+					label: 'Obojobo Next',
 					// Canvas uses the tool domain for LTI 1.1 -> 1.3 migration matching.
 					domain: publicBaseDomain,
 					target_link_uri: launchUrl,
 					messages: [
 						{
 							type: 'LtiResourceLinkRequest',
+							label: 'ObojoboNext',
 							placements: ['course_navigation'],
 							target_link_uri: launchUrl,
 							display_type: 'in_nav_context',
@@ -342,8 +343,11 @@ const createLti13Provider = expressApp => {
 							custom_parameters: {
 								picker_mode: 'assignment'
 							},
-							selection_width: '700',
-							selection_height: '600'
+							preferred_presentation: 'iframe',
+							iframe: {
+								width: 700,
+								height: 600
+							}
 						},
 						{
 							type: 'LtiDeepLinkingRequest',
@@ -353,8 +357,11 @@ const createLti13Provider = expressApp => {
 							custom_parameters: {
 								picker_mode: 'module'
 							},
-							selection_width: '700',
-							selection_height: '600'
+							preferred_presentation: 'iframe',
+							iframe: {
+								width: 700,
+								height: 600
+							}
 						}
 					]
 				}

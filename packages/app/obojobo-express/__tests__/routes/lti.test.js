@@ -3,11 +3,6 @@ jest.mock('../../server/db')
 jest.unmock('express') // we'll use supertest + express for this
 jest.unmock('fs') // need fs working for view rendering
 
-jest.mock('../../server/config', () => ({
-	general: { hostname: 'mock-hostname' },
-	lti: { keys: [{ 'mock-lti-key': 'mock-lti-key-value' }] }
-}))
-
 // ovveride requireCurrentDocument to provide our own
 jest.mock('../../server/express_lti_launch', () => ({
 	assignmentSelection: (req, res, next) => {
@@ -54,45 +49,10 @@ app.use('/', oboRequire('server/routes/lti')) // mounting under api so response_
 app.post('/canvas/course_navigation', (req, res) => res.status(200).send('LTI 1.3 launch'))
 
 describe('lti route', () => {
-	beforeAll(() => {})
-	afterAll(() => {})
 	beforeEach(() => {
 		mockReqProps = {}
 	})
 	afterEach(() => {})
-
-	test('index renders template', () => {
-		expect.assertions(4)
-		mockCurrentUser = null
-		mockCurrentDocument = null
-		return request(app)
-			.get('/')
-			.then(response => {
-				expect(response.statusCode).toBe(200)
-				expect(response.header['content-type']).toContain('text/html')
-				expect(response.text).toContain('Obojobo LTI Launch')
-				expect(response.text).toContain('http://mock-hostname/lti/config.xml')
-			})
-	})
-
-	test('config.xml renders template', () => {
-		expect.assertions(5)
-		mockCurrentUser = null
-		mockCurrentDocument = null
-		return request(app)
-			.get('/config.xml')
-			.then(response => {
-				expect(response.statusCode).toBe(200)
-				expect(response.header['content-type']).toContain('application/xml; charset=utf-8')
-				expect(response.text).toContain('<?xml version="1.0" encoding="UTF-8"?>')
-				expect(response.text).toContain(
-					'<blti:launch_url>http://mock-hostname/lti</blti:launch_url>'
-				)
-				expect(response.text).toContain(
-					'<lticm:property name="domain">mock-hostname</lticm:property>'
-				)
-			})
-	})
 
 	test('course_navigation redirects users with canViewEditor', () => {
 		expect.assertions(3)

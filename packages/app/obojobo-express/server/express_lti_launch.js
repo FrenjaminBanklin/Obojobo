@@ -108,7 +108,7 @@ const userFromLaunch = (req, ltiBody) => {
 		.then(() => newUser)
 }
 
-// LTI launch detection (req.lti is created by express-ims-lti)
+// Legacy LTI launch detection (req.lti may be supplied by an embedding application)
 // This middleware will create and register a user if there is one
 // This will also try to register the launch information if there is any
 // If a launch is happening, this will overwrite the current user
@@ -162,7 +162,7 @@ exports.courseNavlaunch = (req, res, next) => {
 		})
 }
 
-// LTI launch detection (req.lti is created by express-ims-lti)
+// Legacy LTI launch detection (req.lti may be supplied by an embedding application)
 // This middleware will create and register a user if there is one
 // If a launch is happening, this will overwrite the current user
 exports.assignmentSelection = (req, res, next) => {
