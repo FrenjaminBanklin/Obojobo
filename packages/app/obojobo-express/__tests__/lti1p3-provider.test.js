@@ -528,9 +528,7 @@ describe('LTI 1.3 provider launch routes', () => {
 			expect(contentItems[0].url).toBe(
 				`https://obo.example.test:8443/view/draft-id?score_import=${isGraded ? 'true' : 'false'}`
 			)
-			expect(contentItems[0].lineItem).toEqual(
-				isGraded ? { scoreMaximum: 100, label: 'Draft title' } : undefined
-			)
+			expect(contentItems[0].lineItem).toEqual(isGraded ? { scoreMaximum: 100 } : undefined)
 			expect(response.set).toHaveBeenCalledWith('Content-Type', 'text/html')
 			expect(response.send).toHaveBeenCalledWith('deep-link-form')
 		}

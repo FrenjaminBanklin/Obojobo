@@ -467,17 +467,20 @@ const createLti13Provider = expressApp => {
 				const contentItems = [
 					{
 						type: 'ltiResourceLink',
-						title: isAssignment
-							? draftObj.title
-							: draftObj.title + " (doesn't send scores to gradebook)",
+						// retaining comments in case we want to turn this on at some point,
+						//  disabling for now anticipating people to find it annoying
+						// title: isAssignment
+						// 	? draftObj.title
+						// 	: draftObj.title + " (doesn't send scores to gradebook)",
 						url: launchUrl
 					}
 				]
 				// informs AGS to create a line item for the selected resource
 				if (isAssignment) {
 					contentItems[0].lineItem = {
-						scoreMaximum: 100,
-						label: draftObj.title
+						scoreMaximum: 100
+						// see above
+						// label: draftObj.title
 					}
 				}
 
